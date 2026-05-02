@@ -1,0 +1,56 @@
+name: React CI/CD Pipeline
+
+# Quando esse pipeline vai rodar? Toda vez que enviarmos código para a branch 'main'
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  # -----------------------------------------------------
+  # ETAPA DE CI (Construção e Testes)
+  # -----------------------------------------------------
+  build-and-test:
+    runs-on: ubuntu-latest # Roda nos servidores gratuitos do GitHub
+
+    steps:
+    - name: Pegando o código do repositório
+      uses: actions/checkout@v3
+
+    - name: Preparando o Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18.x' # A versão que você usa no projeto
+
+    - name: Instalando as dependências
+      run: npm ci # 'npm ci' é melhor que 'npm install' para servidores, pois é mais exato e limpo
+
+    - name: Rodando os testes automatizados
+      run: npm test # Se falhar aqui, o pipeline PARA imediatamente!
+
+    - name: Criando a versão de produção (Build)
+      run: npm run build
+
+    # Se tudo deu certo, guardamos a pasta 'dist' ou 'build' gerada
+    - name: Salvando os arquivos estáticos (Artifacts)
+      uses: actions/upload-artifact@v3
+      with:
+        name: react-build
+        path: dist/ # (Ou 'build/' se usar Create React App)
+
+  # -----------------------------------------------------
+  # ETAPA DE CD (Deploy Orquestrado com Docker Compose)
+  # -----------------------------------------------------
+  deploy:
+    needs: build-and-test
+    runs-on: self-hosted
+
+    steps:
+    - name: Baixando o código mais recente no servidor
+      uses: actions/checkout@v3
+
+    - name: Orquestrando e subindo a aplicação
+      # O comando mágico que resolve tudo:
+      # up = levanta a infraestrutura
+      # -d = roda em "detached mode" (em segundo plano, liberando o terminal)
+      # --build = força a reconstrução da imagem para pegar seu código novo
+      run: docker compose up -d --build

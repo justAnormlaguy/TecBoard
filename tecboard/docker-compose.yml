@@ -1,0 +1,32 @@
+version: '3.8' # Versão da sintaxe do Compose
+
+services:
+  # 1. O nosso serviço principal atual: O Frontend em React
+  frontend:
+    # Diz ao Compose para construir a imagem usando o Dockerfile desta pasta (context: .)
+    build: 
+      context: .
+    container_name: react-app-frontend
+    ports:
+      - "8080:80" # Mapeia a porta 8080 do seu servidor para a 80 do Nginx
+    restart: unless-stopped # MÁGICA: Se o servidor reiniciar ou der queda de luz, o container volta sozinho!
+    networks:
+      - minha-rede-interna
+
+  # ------------------------------------------------------------------
+  # 2. SPOILER DO FUTURO: Como sua IA entrará aqui em breve
+  # ------------------------------------------------------------------
+  # api-ia:
+  #   build: 
+  #     context: ./pasta-da-sua-api-python
+  #   container_name: backend-ia
+  #   ports:
+  #     - "5000:5000"
+  #   restart: unless-stopped
+  #   networks:
+  #     - minha-rede-interna
+
+# Criamos uma rede isolada para que o frontend e a IA possam conversar entre si
+networks:
+  minha-rede-interna:
+    driver: bridge
